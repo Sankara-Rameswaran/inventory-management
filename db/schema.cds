@@ -5,8 +5,9 @@ entity Products : cuid {
     name   : String(25);
     price  : Decimal(10,2);
     stock  : Integer;
-    supplier : Association to Suppliers;
-    category : Association to Categories;
+    sku    : String(20);
+    supplier : Association to Suppliers @assert.target;
+    category : Association to Categories @assert.target;
 };
 
 entity Categories : cuid {
@@ -26,14 +27,14 @@ entity Orders : cuid {
     customerName : String(25);
     orderDate : Date;
     items : Composition of many OrderItems on items.order = $self;
-    status : String enum {
+    @assert.range status : String enum {
         open;confirmed;cancelled;
     } default #open;
 }
 
 entity OrderItems : cuid {
     order : Association to one Orders;
-    product : Association to Products;
+    product : Association to Products @assert.target;
     quantity : Integer;
     unitPrice : Decimal(10,2);
 }

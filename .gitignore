@@ -22,3 +22,7 @@ mta_archives/
 @cds-models
 
 CLAUDE.md
+
+# SQLite side files
+*.sqlite-shm
+*.sqlite-wal
