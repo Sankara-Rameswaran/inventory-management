@@ -4,6 +4,8 @@ _out/
 gen/
 .cds/
 
+test/
+
 .cdsrc-private.json
 default-*.json
 *.sqlite

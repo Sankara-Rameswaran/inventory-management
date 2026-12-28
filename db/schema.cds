@@ -1,5 +1,5 @@
 namespace inventory;
-using {cuid} from '@sap/cds/common';
+using { cuid } from '@sap/cds/common';
 
 entity Products : cuid {
     name   : String(25);
@@ -21,6 +21,22 @@ entity Suppliers : cuid {
     phone : String(15);
     to_Products : Association to many Products on to_Products.supplier = $self;
 } 
+
+entity Orders : cuid {
+    customerName : String(25);
+    orderDate : Date;
+    items : Composition of many OrderItems on items.order = $self;
+    status : String enum {
+        open;confirmed;cancelled;
+    } default #open;
+}
+
+entity OrderItems : cuid {
+    order : Association to one Orders;
+    product : Association to Products;
+    quantity : Integer;
+    unitPrice : Decimal(10,2);
+}
 
 
 
