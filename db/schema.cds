@@ -39,6 +39,19 @@ entity OrderItems : cuid {
     unitPrice : Decimal(10,2);
 }
 
+entity ProductsBySupplier as select from Products {
+    key supplier.ID as supplierID,
+    supplier.name as supplierName,
+    count(*) as productCount : Integer
+} group by supplier.ID,supplier.name;
+
+entity StockByCategory as select from Products {
+    key category.ID as categoryID,
+    category.name as categoryName,
+    sum(stock) as totalStock : Integer,
+    count(*) as productCount : Integer
+} group by category.ID,category.name;
+
 
 
 

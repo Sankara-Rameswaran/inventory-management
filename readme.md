@@ -23,6 +23,7 @@ This is a practice project. I use it as a sandbox to learn SAP CAP and Core Data
 | Custom handlers | `before` handlers for validation and `on` handlers for custom operations |
 | Validation | `@assert.target` and `@assert.range` annotations, and error handling with `req.error` and `req.reject` |
 | Actions and functions | Bound actions and a bound function on products, and an unbound function for the low-stock list |
+| Reporting | CDS views with joins, grouping and aggregation (`count`, `sum`) |
 
 ## Getting started
 
