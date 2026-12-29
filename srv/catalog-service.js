@@ -87,6 +87,18 @@ export default class CatalogService extends cds.ApplicationService {
                 return `IN STOCK`;
         })
 
+        //Fetches the products with low stock 
+        this.on('lowStock',async (req)=> {
+            const {threshold} = req.data; 
+            if(threshold < 0)
+                req.reject(400,'Threshold cant be negative')
+            const limit = threshold ?? 10;
+
+            const resultArray = await SELECT.from(Products).where`coalesce(stock,0) <= ${limit}`.orderBy('stock asc','name');
+
+            return resultArray;
+        })
+
         return super.init();
 
     }

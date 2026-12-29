@@ -10,4 +10,8 @@ service CatalogService {
     entity Categories as projection on db.Categories;
     entity Suppliers as projection on db.Suppliers;
     entity Orders as projection on db.Orders;
+
+    //Unbound Function
+    function lowStock(threshold : Integer) returns array of Products;  
+
 }
