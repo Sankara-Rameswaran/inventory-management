@@ -11,7 +11,9 @@ service CatalogService {
     };
     entity Categories as projection on db.Categories;
     entity Suppliers as projection on db.Suppliers;
-    entity Orders as projection on db.Orders;
+    entity Orders as projection on db.Orders actions {
+         action cancelOrder() returns Orders;
+    };
 
     @readonly
     entity StockByCategory as projection on db.StockByCategory;

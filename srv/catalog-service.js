@@ -99,6 +99,65 @@ export default class CatalogService extends cds.ApplicationService {
             return resultArray;
         })
 
+        //Stock operations before creating the order
+        this.before(['CREATE'],Orders,async (req) => {
+            const {items} = req.data;
+
+            if(!items)
+                return;
+
+            for (const item of items){
+                if(!item.quantity || item.quantity<=0) req.reject(400,'Quantity cant be less than 0 or equal to zero','quantity');
+                if(!item.product_ID) req.reject(400,'Product missing in the order','order')
+                const result = await UPDATE(Products,item.product_ID).with`stock = stock - ${item.quantity}`.where`ID = ${item.product_ID} and stock >=${item.quantity}`;
+                const updatedResult = await SELECT.one(Products,item.product_ID);
+                if(result!=1 && !updatedResult)
+                    req.reject(404,'Product not found','products');
+                else if(result!=1)
+                    req.reject(409,'Stock is too low than expected')
+
+                item.unitPrice = updatedResult.price;
+            }
+        });
+
+        this.before('UPDATE',Orders,async(req)=>{
+            
+            const {ID,status} = req.data;
+            const order = await SELECT.one(Orders,ID);
+
+            if(!order)
+                req.reject(404,'Order not found','orders');
+
+            if(status == 'cancelled')
+                req.reject(400,'Use the cancelOrder method','orders');
+
+            if(order.status == 'cancelled')
+                req.reject(409,'A cancelled order cannot be changed');
+
+        })
+
+        //Action that cancels an order and returns its stock
+        this.on('cancelOrder','Orders',async (req) =>{
+
+            const ID = req.params[0].ID;
+
+            // Only one request can change the status, so the stock is returned only once
+            const result = await UPDATE(Orders,ID).with`status = 'cancelled'`.where`ID = ${ID} and status != 'cancelled'`;
+            const order = await SELECT.one.from(Orders,ID).columns(o => { o('*'), o.items('*') });
+
+            if(!order)
+                req.reject(404,'Order not found');
+            if(result!=1)
+                req.reject(409,'Order is already cancelled');
+
+            // Give the stock of every item back to its product
+            for (const item of order.items){
+                await UPDATE(Products).with`stock = coalesce(stock, 0) + ${item.quantity}`.where`ID = ${item.product_ID}`;
+            }
+
+            return await SELECT.one(Orders,ID);
+        })
+
         return super.init();
 
     }

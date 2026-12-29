@@ -1,6 +1,6 @@
 # Inventory Management
 
-A backend service inventory management, built with [SAP Cloud Application Programming Model (CAP)](https://cap.cloud.sap) and Node.js. It manages products, categories, suppliers and customer orders through an OData V4 API, and stores its data in a local SQLite file.
+A backend service for inventory management, built with [SAP Cloud Application Programming Model (CAP)](https://cap.cloud.sap) and Node.js. It manages products, categories, suppliers and customer orders through an OData V4 API, and stores its data in a local SQLite file.
 
 This is a practice project. I use it as a sandbox to learn SAP CAP and Core Data Services (CDS) by applying each concept to a realistic business case. It runs entirely on a local machine and needs no SAP BTP or cloud account.
 
@@ -9,7 +9,9 @@ This is a practice project. I use it as a sandbox to learn SAP CAP and Core Data
 - Create, read, update and delete products, categories, suppliers and orders
 - Create an order together with its items in one request
 - Receive and remove stock safely: stock can never drop below zero, even when requests arrive at the same time
+- Reserve stock when an order is placed, and return it when the order is cancelled
 - List products that are running low
+- Report total stock per category and the number of products per supplier
 - Reject invalid data with clear error messages
 
 ## Technical topics covered
@@ -22,8 +24,9 @@ This is a practice project. I use it as a sandbox to learn SAP CAP and Core Data
 | OData | Reading related data with `$expand`, and creating an order with its items in one request (deep insert) |
 | Custom handlers | `before` handlers for validation and `on` handlers for custom operations |
 | Validation | `@assert.target` and `@assert.range` annotations, and error handling with `req.error` and `req.reject` |
-| Actions and functions | Bound actions and a bound function on products, and an unbound function for the low-stock list |
+| Actions and functions | Bound actions on products and orders, a bound function on products, and an unbound function for the low-stock list |
 | Reporting | CDS views with joins, grouping and aggregation (`count`, `sum`) |
+| Transactions | Placing an order updates the stock of every item or of none, using CAP's automatic rollback |
 
 ## Getting started
 
@@ -59,7 +62,7 @@ Order items belong to their order: they are read and created through it, and del
 
 All paths are relative to `http://localhost:4004/odata/v4/catalog`.
 
-### Stock operations
+### Stock and order operations
 
 | Request | Description |
 |---|---|
@@ -67,6 +70,16 @@ All paths are relative to `http://localhost:4004/odata/v4/catalog`.
 | `POST /Products(<id>)/CatalogService.removeStock` | Subtracts `quantity`, or returns `409` if there is not enough stock |
 | `GET /Products(<id>)/CatalogService.stockStatus()` | Returns `OUT OF STOCK`, `LOW STOCK` (1 to 10) or `IN STOCK` |
 | `GET /lowStock(threshold=10)` | Lists products at or below the threshold, lowest stock first. The default is 10 |
+| `POST /Orders(<id>)/CatalogService.cancelOrder` | Cancels the order and returns its stock, or returns `409` if it is already cancelled |
+
+Placing an order (`POST /Orders`) reduces the stock of every product in it. If any item is short, the request returns `409` and nothing is saved. The unit price always comes from the product, so any price sent by the client is ignored.
+
+### Reports
+
+| Request | Description |
+|---|---|
+| `GET /StockByCategory` | Number of products and total stock per category |
+| `GET /ProductsBySupplier` | Number of products per supplier |
 
 ### Validation
 
@@ -76,9 +89,10 @@ All paths are relative to `http://localhost:4004/odata/v4/catalog`.
 | Product's category and supplier | Must exist if given |
 | Order | Customer name and at least one item are required |
 | Order status | Must be `open`, `confirmed` or `cancelled` |
-| Order item's product | Must exist if given |
+| Order item | Product is required and must exist, and quantity must be greater than 0 |
+| Cancelled order | Cannot be changed |
 
-Invalid requests return `400` with a message for each problem.
+Invalid data returns `400`, an unknown record returns `404`, and a request that conflicts with the current data, such as too little stock, returns `409`.
 
 ## Working with the database
 
@@ -99,6 +113,6 @@ Deploying keeps your existing data when you add fields. It also resets the sampl
 db/schema.cds             Data model
 db/data/                  Sample categories and suppliers
 srv/catalog-service.cds   API definition
-srv/catalog-service.js    Validation and stock logic
+srv/catalog-service.js    Validation, stock and order logic
 scripts/backup.js         Database backup
 ```
