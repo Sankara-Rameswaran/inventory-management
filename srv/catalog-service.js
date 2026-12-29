@@ -1,5 +1,5 @@
 import cds from '@sap/cds';
-import { SELECT, UPDATE } from '@sap/cds/lib/ql/cds-ql.js';
+const { SELECT, UPDATE } = cds.ql;
 
 export default class CatalogService extends cds.ApplicationService {
 
@@ -39,12 +39,52 @@ export default class CatalogService extends cds.ApplicationService {
 
             const {quantity} = req.data;
 
-            if(!quantity || quantity<=0) req.error(400,'Quantity cant be less than 0 or equal to zero','quantity');
+            if(!quantity || quantity<=0) req.reject(400,'Quantity cant be less than 0 or equal to zero','quantity');
 
-            await UPDATE(Products,ID).with({stock:{'+=':quantity}});
+            const result = await UPDATE(Products,ID).with`stock = coalesce(stock, 0) + ${quantity}`;
+
+            if(result!=1)
+                req.reject(404,'Product not found','products');
 
             const updatedResult = await SELECT.one(Products,ID);
             return updatedResult;
+        })
+
+        //Action that removes stock from the product
+        this.on('removeStock','Products',async(req)=>{
+
+            const ID = req.params[0].ID;
+            const {quantity} = req.data;
+            if(!quantity || quantity<=0) req.reject(400,'Quantity cant be less than 0 or equal to zero','quantity');
+
+            const result = await UPDATE(Products,ID).with`stock = stock - ${quantity}`.where`ID = ${ID} and stock >=${quantity}`;
+            const updatedResult = await SELECT.one(Products,ID);
+            if(result!=1 && !updatedResult)
+                req.reject(404,'Product not found','products');
+            else if(result!=1)
+                req.reject(409,'Stock is too low than expected')
+
+            return updatedResult;
+        })
+
+        //Function to fetch stock of a product
+        this.on('stockStatus','Products',async (req) => {
+
+            const ID = req.params[0].ID;
+
+            const product = await  SELECT.one(Products,ID);
+
+            if(!product)
+                req.reject(404,'Product not found','product');
+
+            const {stock} = product;
+
+            if(stock==null || stock == 0)
+                return 'OUT OF STOCK';
+            else if(stock <= 10)
+                return 'LOW STOCK'
+            else 
+                return `IN STOCK`;
         })
 
         return super.init();

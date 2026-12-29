@@ -4,6 +4,8 @@ using {inventory as db} from '../db/schema';
 service CatalogService {
     entity Products as projection on db.Products actions {
             action receiveStock(quantity : Integer) returns Products; 
+            action removeStock (quantity : Integer) returns Products;
+            function stockStatus() returns String;
     };
     entity Categories as projection on db.Categories;
     entity Suppliers as projection on db.Suppliers;
